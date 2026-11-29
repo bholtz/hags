@@ -31,15 +31,22 @@ public class HagsModel implements Direction {
 	private boolean inactivePosAvailable;
 	
 	/**
-	 * Creates a model object with instantiated players and map.
+	 * Creates a model object with instantiated players and the default map.
 	 */
 	public HagsModel(HumanPlayer playerOne, HumanPlayer playerTwo) {
-		BufferedReader br = null;
-		try {
-			br = new BufferedReader(new FileReader(MAP_FILE));
-		} catch (FileNotFoundException e1) {
-			e1.printStackTrace();
+		this(playerOne, playerTwo, MAP_FILE);
+	}
+
+	/**
+	 * Creates a model object with instantiated players and the named map,
+	 * loaded from the classpath (see src/main/resources).
+	 */
+	public HagsModel(HumanPlayer playerOne, HumanPlayer playerTwo, String mapResourceName) {
+		InputStream in = HagsModel.class.getClassLoader().getResourceAsStream(mapResourceName);
+		if (in == null) {
+			throw new IllegalArgumentException("Map resource not found on classpath: " + mapResourceName);
 		}
+		BufferedReader br = new BufferedReader(new InputStreamReader(in));
 		map = new Map(br);
 		players = new ArrayList<Player>();
 		playerStates = new HashMap<Player, State>();
@@ -133,6 +140,10 @@ public class HagsModel implements Direction {
 		try {
 			dir = player.takeTurn(new GameData(this, player));
 		} catch (Exception e) {
+			// A buggy bot shouldn't crash the game, but a silently swallowed
+			// exception is impossible to debug - so surface it instead.
+			System.err.println(player.getName() + " threw an exception on turn " + turn + "; treating it as Dir.NONE.");
+			e.printStackTrace();
 			dir = Dir.NONE;
 		}
 		if (!map.possibleMoves(playerStates.get(player).pos).contains(dir))

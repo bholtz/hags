@@ -1,25 +1,28 @@
 package controller;
 
-import teamAG.ComputerPlayer;
 import model.*;
 import graphics.*;
 
-import DeadBeef.AstarPlayer;
 import acm.program.GraphicsProgram;
 
+/**
+ * The GUI entry point. Requires a display (Swing/ACM) - for headless
+ * bot-vs-bot runs or automated grading, use {@link HagsSimulator} instead.
+ */
 @SuppressWarnings("serial")
 public class HagsController extends GraphicsProgram {
 
-	
+
 	private static final double DISPLAY_PAUSE = 20;
 	private HagsModel model;
 	private HagsGraphics graphics;
 	private HumanPlayer playerOne, playerTwo;
-	
+
 	public void init() {
 		setTitle("HAGS!");
-		playerTwo = new RaymondPlayer();
-		playerOne = new AstarPlayer();
+		// Swap these for your own HumanPlayer subclasses to watch them play.
+		playerTwo = new RandomPlayer();
+		playerOne = new DummyPlayer();
 		model = new HagsModel(playerOne, playerTwo);
 		graphics = new HagsGraphics(model, this.getGCanvas());
 		this.resize(graphics.getDimension());

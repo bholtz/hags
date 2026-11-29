@@ -61,7 +61,8 @@ public class GameData {
 			this.sw = null;
 			for (Player plyr : states.keySet()) {
 				if (plyr != player) {
-					if (dist(pos, states.get(plyr).pos, map) < 7)
+					int d = dist(pos, states.get(plyr).pos, map);
+					if (d != UNREACHABLE && d < 7)
 						visible.put(plyr.getName(), states.get(plyr));
 					if (inDirectSight(states.get(plyr).pos, state, map))
 						visible.put(plyr.getName(), states.get(plyr));
@@ -81,7 +82,8 @@ public class GameData {
 			this.sw = model.getSwitchPos();
 			for (Player plyr : states.keySet()) {
 				if (plyr != player) {
-					if (dist(pos, states.get(plyr).pos, map) < 4)
+					int d = dist(pos, states.get(plyr).pos, map);
+					if (d != UNREACHABLE && d < 4)
 						visible.put(plyr.getName(), states.get(plyr));
 				}
 			}
@@ -100,13 +102,16 @@ public class GameData {
 		return false;
 	}
 
+	/** Returned by {@link #dist} when no path exists between the two positions. */
+	public static final int UNREACHABLE = -1;
+
 	private int dist(Pos start, Pos end, Map map) {
 		Queue<List<Pos>> frontier = new LinkedList<List<Pos>>();
 		Set<Pos> explored = new HashSet<Pos>();
 		List<Pos> startPath = new ArrayList<Pos>();
 		startPath.add(start);
 		frontier.add(startPath);
-		while (true) {
+		while (!frontier.isEmpty()) {
 			List<Pos> cur = frontier.remove();
 			Pos curEnd = cur.get(cur.size() - 1);
 			if (curEnd.equals(end)) {
@@ -124,6 +129,9 @@ public class GameData {
 			}
 			explored.add(curEnd);
 		}
+		// start and end are in disconnected regions of the map (e.g. Ben is
+		// walled off from the human players) - no path exists.
+		return UNREACHABLE;
 	}
 }
 
