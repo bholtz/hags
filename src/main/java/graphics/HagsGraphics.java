@@ -94,6 +94,10 @@ public class HagsGraphics implements Direction, GameView {
 	}
 
 	private int calculateSquareSize() {
+		return calculateSquareSize(map);
+	}
+
+	private static int calculateSquareSize(Map map) {
 		int numCols = map.getWidth();
 		int numRows = map.getHeight();
 		double xDim = MAX_WIDTH / numCols;
@@ -236,10 +240,22 @@ public class HagsGraphics implements Direction, GameView {
 	 * @return The width and height of an appropriately sized window for displaying the map
 	 */
 	public Dimension getDimension() {
+		return computeDimension(map);
+	}
+
+	/**
+	 * The window size a map needs, computable before any HagsGraphics (and
+	 * its canvas) exists. ACM sizes the window's enclosing frame from
+	 * {@code getPreferredSize()} before {@code init()} ever runs, so
+	 * {@code controller.HagsController} needs this value independent of any
+	 * instance - see its Javadoc for why.
+	 */
+	public static Dimension computeDimension(Map map) {
 		int numCols = map.getWidth();
 		int numRows = map.getHeight();
+		int squareSize = calculateSquareSize(map);
 		// Ug, pretend none of this happens
-		return new Dimension(numCols * (squareSize + SEP) + SEP + 1, 
+		return new Dimension(numCols * (squareSize + SEP) + SEP + 1,
 				TITLE_HEIGHT + numRows * (squareSize + SEP) + SEP);
 	}
 
