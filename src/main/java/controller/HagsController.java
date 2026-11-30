@@ -2,18 +2,27 @@ package controller;
 
 import model.*;
 import graphics.*;
+import view.GameAnimator;
 
 import acm.program.GraphicsProgram;
 
 /**
  * The GUI entry point. Requires a display (Swing/ACM) - for headless
  * bot-vs-bot runs or automated grading, use {@link HagsSimulator} instead.
+ *
+ * <p>This class is intentionally a thin ACM adapter: it owns nothing about
+ * how a turn is played or how the game ends (that's {@code model.HagsModel})
+ * and nothing about the generic per-turn loop (that's
+ * {@code view.GameAnimator}). All it does is build an ACM window, wrap it in
+ * {@link HagsGraphics} (the ACM implementation of {@code view.GameView}), and
+ * hand both to {@code GameAnimator}. A new front end - a browser view, a 3D
+ * renderer - is a new {@code GameView} implementation plus a small adapter
+ * like this one; it never requires changing {@code model} or {@code util}.
  */
 @SuppressWarnings("serial")
 public class HagsController extends GraphicsProgram {
 
-
-	private static final double DISPLAY_PAUSE = 20;
+	private static final long DISPLAY_PAUSE = 20;
 	private HagsModel model;
 	private HagsGraphics graphics;
 	private HumanPlayer playerOne, playerTwo;
@@ -24,30 +33,20 @@ public class HagsController extends GraphicsProgram {
 		playerTwo = new RandomPlayer();
 		playerOne = new DummyPlayer();
 		model = new HagsModel(playerOne, playerTwo);
-		graphics = new HagsGraphics(model, this.getGCanvas());
+		graphics = new HagsGraphics(this.getGCanvas());
+		graphics.init(model);
 		this.resize(graphics.getDimension());
 	}
 
 	/**
-	 * This is the main loop in which Hags is played. 
-	 * Each player and NPC has a turn. The turn generates 
-	 * updates to <b>model</b>, which are then sent to <b>graphics</b> to be 
-	 * displayed. The loop runs until one player wins.
+	 * Hands off to {@link GameAnimator} for the actual per-turn loop - this
+	 * class only supplies the model, the view, and how this ACM program
+	 * pauses between frames.
 	 */
 	public void run() {
-		String winner;
-		while (true) {
-			graphics.display(model);
-			pause(DISPLAY_PAUSE);
-			winner = model.getWinner();
-			if (winner != null) break;
-			model.nextTurn();
-			pause(DISPLAY_PAUSE);
-		}
-		graphics.showWinner(winner);
+		GameAnimator.play(model, graphics, DISPLAY_PAUSE, this::pause);
 	}
 
-	
 	public static void main(String[] args) {
 		(new HagsController()).start();
 	}

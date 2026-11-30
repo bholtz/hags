@@ -13,7 +13,10 @@ import model.Player;
 
 import acm.graphics.*;
 
-public class HagsGraphics implements Direction {
+import view.GameView;
+
+/** The ACM-based (Swing) implementation of {@link GameView}. */
+public class HagsGraphics implements Direction, GameView {
 
 	private static final double MAX_WIDTH = 1300;
 	private static final double MAX_HEIGHT = 700;
@@ -21,8 +24,8 @@ public class HagsGraphics implements Direction {
 	private static final int TITLE_HEIGHT = 23;
 	private static final int BLUE_VISION = 16777215 - 10197965;
 	private static final int RED_VISION = 16777215 - 13474715;
-	private final int squareSize;
-	private final int objectSize;
+	private int squareSize;
+	private int objectSize;
 
 	private GCanvas canvas;
 	private Map map;
@@ -30,12 +33,16 @@ public class HagsGraphics implements Direction {
 	private HashMap<String, GObject> objects;
 
 	/**
-	 * Given a HagsModel <b>model</b>, create a new HagsGraphics 
-	 * object and display it.
-	 * @param model The full initial game model to be displayed.
+	 * Wraps the given canvas. Call {@link #init} with the game's model before
+	 * rendering - that's when this view reads the map layout it needs to
+	 * finish setting itself up (and to answer {@link #getDimension}).
 	 */
-	public HagsGraphics(HagsModel model, GCanvas canvas) {
+	public HagsGraphics(GCanvas canvas) {
 		this.canvas = canvas;
+	}
+
+	@Override
+	public void init(HagsModel model) {
 		map = model.getMap();
 		squareSize = calculateSquareSize();
 		objectSize = (squareSize * 2) / 3;
@@ -95,23 +102,25 @@ public class HagsGraphics implements Direction {
 	}
 
 
+	@Override
 	public void showWinner(String winner) {
 		GLabel label = new GLabel(winner + " wins!");
 		label.setFont(new Font("Serif", Font.BOLD, 40));
 		double labelX = (canvas.getWidth() - label.getWidth()) / 2;
 		double labelY = (canvas.getHeight() - (label.getHeight() + label.getAscent() + label.getDescent())) / 2;
 		canvas.removeAll();
-		canvas.add(label, labelX, labelY);	
+		canvas.add(label, labelX, labelY);
 	}
 
 	/**
 	 * Displays the current model state. Starts with the background map layout,
 	 * then shows all of the positions of the players and objects.
-	 * 
-	 * @param model The current state of the game, including the positions of the 
+	 *
+	 * @param model The current state of the game, including the positions of the
 	 * players and other game objects.
 	 */
-	public void display(HagsModel model) {
+	@Override
+	public void render(HagsModel model) {
 		resetMapColors();
 		displaySwitch(model.getSwitchPos());
 		displayPlayers(model.getPlayerStates());
