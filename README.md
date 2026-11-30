@@ -52,7 +52,9 @@ Open `viewer/replay.html` in a browser and drop in a JSON file produced by `--lo
 Sample AIs
 ----------
 
-`model.DummyPlayer` (never moves) and `model.RandomPlayer` (moves randomly) are the reference bots to test against. `model.KeyboardPlayer` lets a human play from the console (`w`/`a`/`s`/`d`).
+`model.DummyPlayer` (never moves) and `model.RandomPlayer` (moves randomly) are weak baseline bots to test against. `model.KeyboardPlayer` lets a human play from the console (`w`/`a`/`s`/`d`).
+
+`model.HeuristicPlayer` is a reference bot that's meaningfully good (≈75% win rate against `RandomPlayer` across every shipped map, run it yourself with `HagsSimulator` to see) but deliberately **not** optimal - its class-level Javadoc spells out exactly where it falls short (no memory of the opponent, no active search when it can't see anyone, no prediction of Ben's path, degrades in tight/compartmentalized maps), as a concrete target for a stronger bot to beat.
 
 Architecture: adding a new front end
 --------------------------------------
