@@ -1,5 +1,7 @@
 package controller;
 
+import java.awt.Dimension;
+
 import model.*;
 import graphics.*;
 import view.GameAnimator;
@@ -18,24 +20,41 @@ import acm.program.GraphicsProgram;
  * hand both to {@code GameAnimator}. A new front end - a browser view, a 3D
  * renderer - is a new {@code GameView} implementation plus a small adapter
  * like this one; it never requires changing {@code model} or {@code util}.
+ *
+ * <p>{@code model} is built here in the constructor, not in {@link #init},
+ * because ACM's {@code Program} (which this extends, by way of
+ * {@code GraphicsProgram}) is itself a {@code JApplet} wrapped in a plain
+ * AWT {@code Frame} for standalone use, and it sizes that frame from
+ * {@link #getPreferredSize()} <em>before</em> calling {@code init()}. Trying
+ * to size the window from inside {@code init()} (e.g. the previous
+ * {@code this.resize(graphics.getDimension())}) is too late: the frame is
+ * already built at that point, so anything the map draws past its default
+ * size gets silently clipped.
  */
 @SuppressWarnings("serial")
 public class HagsController extends GraphicsProgram {
 
 	private static final long DISPLAY_PAUSE = 20;
-	private HagsModel model;
+	private final HagsModel model;
 	private HagsGraphics graphics;
 	private HumanPlayer playerOne, playerTwo;
 
-	public void init() {
-		setTitle("HAGS!");
+	public HagsController() {
 		// Swap these for your own HumanPlayer subclasses to watch them play.
 		playerTwo = new RandomPlayer();
 		playerOne = new DummyPlayer();
 		model = new HagsModel(playerOne, playerTwo);
+	}
+
+	@Override
+	public Dimension getPreferredSize() {
+		return HagsGraphics.computeDimension(model.getMap());
+	}
+
+	public void init() {
+		setTitle("HAGS!");
 		graphics = new HagsGraphics(this.getGCanvas());
 		graphics.init(model);
-		this.resize(graphics.getDimension());
 	}
 
 	/**
