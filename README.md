@@ -18,7 +18,7 @@ mvn test      # run the engine's unit tests
 Playing with graphics
 ----------------------
 
-`controller.HagsController` is the original GUI version, built on the Stanford ACM graphics library (vendored at `lib/acm.jar`). It needs a real display:
+`controller.HagsController` is the original GUI version, built on the Stanford ACM graphics library (vendored as a project-local Maven repository at `lib-repo/`). It needs a real display:
 
 ```
 mvn exec:java -Dexec.mainClass=controller.HagsController
@@ -53,3 +53,25 @@ Sample AIs
 ----------
 
 `model.DummyPlayer` (never moves) and `model.RandomPlayer` (moves randomly) are the reference bots to test against. `model.KeyboardPlayer` lets a human play from the console (`w`/`a`/`s`/`d`).
+
+Architecture: adding a new front end
+--------------------------------------
+
+The game engine (`model`, `util`) has no idea a GUI exists. The only thing a front end implements is `view.GameView`:
+
+```java
+public interface GameView {
+    void init(HagsModel model);      // one-time setup, e.g. sizing a window to the map
+    void render(HagsModel model);    // called once per turn
+    void showWinner(String winner);  // called once, when the game ends
+}
+```
+
+`graphics.HagsGraphics` is the only implementation today (ACM/Swing). `view.GameAnimator` drives the paced per-turn loop against any `GameView`, so `controller.HagsController` itself is just a few lines gluing an ACM window to `HagsGraphics` and `GameAnimator` - see its source for the whole adapter.
+
+To add a browser-based view or a 3D renderer, you don't touch `model` or `util` at all:
+
+1. Implement `GameView`, building whatever surface you need (an HTML page over a WebSocket, a 3D scene, ...) however fits that technology - `init` is where you'd read the map layout to size things once you have a model to look at.
+2. Either reuse `GameAnimator.play(model, yourView, pauseMillis, pauser)` for the same paced loop `HagsController` uses, or drive it yourself if your technology needs a different rhythm (e.g. a server pushing frames to multiple connected browsers).
+
+If you don't need a live, interactive view at all - just something to watch after the fact - `controller.HagsSimulator`'s `--log` flag and `viewer/replay.html` already show that pattern end to end: record each turn's state as plain data (no `GameView` needed), ship it as JSON, and render it in a separate, totally decoupled page.
