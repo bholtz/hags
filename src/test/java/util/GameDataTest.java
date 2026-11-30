@@ -34,4 +34,24 @@ class GameDataTest {
 		assertTrue(data.visiblePlayers.containsKey(p2.getName()),
 				"P2 is only 6 tiles away, within the active player's visibility range");
 	}
+
+	@Test
+	void doesNotCrashOrFalselyReportVisibilityWhenAnOpponentIsUnreachable() {
+		// Regression test: on test_tag.map, Ben sits in a side room walled off
+		// from the main corridor, with no path at all to P1/P2. Building
+		// GameData for the active player used to throw NoSuchElementException
+		// from GameData.dist()'s unbounded BFS, which HagsModel.nextTurn()
+		// silently swallowed into Dir.NONE - so a bot could lose all its
+		// GameData, every turn, on any map with a disconnected region, with no
+		// visible error. dist() must treat "unreachable" as a result, not a
+		// crash, and callers must not mistake that sentinel for "very close".
+		DummyPlayer p1 = new DummyPlayer();
+		DummyPlayer p2 = new DummyPlayer();
+		HagsModel model = new HagsModel(p1, p2, "test_tag.map");
+
+		GameData data = assertDoesNotThrow(() -> new GameData(model, p1));
+
+		assertFalse(data.visiblePlayers.containsKey("Ben"),
+				"Ben is unreachable, not merely far away, and must not be reported as visible");
+	}
 }

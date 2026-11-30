@@ -53,7 +53,22 @@ public class HagsSimulator {
 			}
 		}
 
-		LinkedHashMap<String, Integer> wins = new LinkedHashMap<>();
+		TournamentResult result = playGames(mapName, p1Class, p2Class, games, logFile);
+
+		System.out.println("Played " + games + " game(s) on " + mapName + ". Results:");
+		System.out.println("  " + p1Class + " (as p1): " + result.p1Wins + " win(s)");
+		System.out.println("  " + p2Class + " (as p2): " + result.p2Wins + " win(s)");
+	}
+
+	/**
+	 * Plays {@code games} games of {@code p1Class} vs. {@code p2Class} and tallies wins
+	 * by which side won, not by instance name - bot classes like RandomPlayer/DummyPlayer
+	 * give every instance a distinct, auto-incrementing name, so tallying by name would
+	 * never aggregate wins across more than one game.
+	 */
+	static TournamentResult playGames(String mapName, String p1Class, String p2Class, int games, String logFile)
+			throws ReflectiveOperationException, IOException {
+		int p1Wins = 0, p2Wins = 0;
 		for (int g = 0; g < games; g++) {
 			HumanPlayer p1 = newPlayer(p1Class);
 			HumanPlayer p2 = newPlayer(p2Class);
@@ -67,17 +82,25 @@ public class HagsSimulator {
 				if (winner != null) break;
 				model.nextTurn();
 			}
-			wins.merge(winner, 1, Integer::sum);
+			if (winner.equals(p1.getName())) p1Wins++;
+			else if (winner.equals(p2.getName())) p2Wins++;
+			else throw new IllegalStateException("Winner \"" + winner + "\" was neither p1 nor p2");
+
 			if (log != null) {
 				log.finish(winner);
 				writeLog(log, logFile);
 				System.out.println("Replay log written to " + logFile);
 			}
 		}
+		return new TournamentResult(p1Wins, p2Wins);
+	}
 
-		System.out.println("Played " + games + " game(s). Results:");
-		for (Entry<String, Integer> entry : wins.entrySet()) {
-			System.out.println("  " + entry.getKey() + ": " + entry.getValue() + " win(s)");
+	static final class TournamentResult {
+		final int p1Wins, p2Wins;
+
+		TournamentResult(int p1Wins, int p2Wins) {
+			this.p1Wins = p1Wins;
+			this.p2Wins = p2Wins;
 		}
 	}
 
